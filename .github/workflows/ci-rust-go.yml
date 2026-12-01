@@ -1,0 +1,51 @@
+name: CI - Edge (Rust) & Broker (Go)
+
+on:
+  push:
+    branches: ["main", "develop"]
+    paths:
+      - "services/edge-capture-rust/**"
+      - "services/telemetry-broker-go/**"
+  pull_request:
+    paths:
+      - "services/edge-capture-rust/**"
+      - "services/telemetry-broker-go/**"
+
+jobs:
+  rust-edge:
+    name: Rust HAL - Test, Lint & Release Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/edge-capture-rust
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - name: Verificar formatação e lint
+        run: |
+          cargo fmt -- --check
+          cargo clippy --all-targets -- -D warnings
+      - name: Executar testes unitários
+        run: cargo test --verbose
+      - name: Compilar binário otimizado
+        run: cargo build --release
+
+  go-broker:
+    name: Go Broker - Vet, Race Test & Static Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/telemetry-broker-go
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Análise estática (go vet)
+        run: go vet ./...
+      - name: Testes unitários com detector de Race Condition
+        run: go test -race -v ./...
+      - name: Build estático sem CGO
+        run: CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /tmp/telemetry-broker .

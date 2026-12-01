@@ -1,0 +1,1 @@
+"""Módulo de pesquisa híbrida clássico-quântica para predição de fadiga offshore."""

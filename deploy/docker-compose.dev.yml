@@ -1,0 +1,71 @@
+services:
+  ai-inference-py:
+    build:
+      context: ../services/ai-inference-py
+      dockerfile: Dockerfile
+    container_name: cognisafe-ai-inference
+    user: "65532:65532"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+      start_period: 2s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    networks: ["offshore_airgapped_net"]
+
+  telemetry-broker-go:
+    build:
+      context: ../services/telemetry-broker-go
+      dockerfile: Dockerfile
+    container_name: cognisafe-telemetry-broker
+    environment: ["AI_INFERENCE_URL=http://ai-inference-py:8000/predict"]
+    user: "65532:65532"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    depends_on: ["ai-inference-py"]
+    networks: ["offshore_airgapped_net"]
+
+  edge-capture-rust:
+    build:
+      context: ../services/edge-capture-rust
+      dockerfile: Dockerfile
+    container_name: cognisafe-edge-capture
+    user: "65532:65532"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    networks: ["offshore_airgapped_net"]
+
+  quantum-batch-qiskit:
+    build:
+      context: ../services/quantum-batch-qiskit
+      dockerfile: Dockerfile
+    container_name: cognisafe-quantum-batch
+    user: "65532:65532"
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    tmpfs: ["/tmp:size=128m,mode=1777"]
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+    volumes: ["../tests/datasets:/app/tests/datasets:ro"]
+    networks: ["offshore_airgapped_net"]
+
+networks:
+  offshore_airgapped_net:
+    driver: bridge
+    internal: true

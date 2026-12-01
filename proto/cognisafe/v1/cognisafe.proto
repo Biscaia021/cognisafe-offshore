@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package cognisafe.v1;
+
+option go_package = "github.com/biscaia021/cognisafe-offshore/services/telemetry-broker-go/internal/transport/grpc/pb;pb";
+
+enum SeverityLevel {
+  SEVERITY_LEVEL_UNSPECIFIED = 0;
+  SEVERITY_LEVEL_NOMINAL = 1;
+  SEVERITY_LEVEL_ATTENTION = 2;
+  SEVERITY_LEVEL_CRITICAL = 3;
+}
+
+message BiometricTensor {
+  string session_id = 1;
+  string operator_id = 2;
+  int64 timestamp_ns = 3;
+  // Vetor normalizado [-1.0, 1.0]:
+  // [0]: blink_rate_norm, [1]: voice_jitter_norm, [2]: facial_tension_norm, [3]: hr_variability_norm
+  repeated float features = 4;
+  string sensor_source = 5;
+}
+
+message RovTelemetry {
+  string rov_id = 1;
+  int64 timestamp_ns = 2;
+  float joystick_entropy = 3;
+  float depth_meters = 4;
+  float thruster_load = 5;
+}
+
+message SynchronizedPayload {
+  BiometricTensor biometrics = 1;
+  RovTelemetry telemetry = 2;
+}
+
+message FatiguePrediction {
+  string session_id = 1;
+  float fatigue_score = 2;
+  SeverityLevel severity = 3;
+  string recommended_action = 4;
+  float inference_latency_ms = 5;
+}
+
+message Ack {
+  bool accepted = 1;
+  string status_message = 2;
+}
+
+service EdgeIngestionService {
+  rpc StreamBiometrics(stream BiometricTensor) returns (Ack);
+  rpc SendBiometricFrame(BiometricTensor) returns (Ack);
+}
+
+service ClassicalInferenceService {
+  rpc PredictFatigue(SynchronizedPayload) returns (FatiguePrediction);
+}

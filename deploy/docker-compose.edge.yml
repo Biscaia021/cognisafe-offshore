@@ -1,0 +1,89 @@
+x-edge-security: &edge-security
+  user: "65532:65532"
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: ["ALL"]
+  pids_limit: 64
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  ai-inference-py:
+    <<: *edge-security
+    build:
+      context: ../services/ai-inference-py
+      dockerfile: Dockerfile
+    container_name: cognisafe-edge-ai
+    restart: unless-stopped
+    tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
+    networks: ["offshore_ot_airgapped"]
+
+  telemetry-broker-go:
+    <<: *edge-security
+    build:
+      context: ../services/telemetry-broker-go
+      dockerfile: Dockerfile
+    container_name: cognisafe-edge-broker
+    restart: unless-stopped
+    environment: ["AI_INFERENCE_URL=http://ai-inference-py:8000/predict"]
+    tmpfs: ["/tmp:size=64m,noexec,nosuid,nodev"]
+    depends_on:
+      ai-inference-py:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+    networks: ["offshore_ot_airgapped"]
+
+  edge-capture-rust:
+    <<: *edge-security
+    build:
+      context: ../services/edge-capture-rust
+      dockerfile: Dockerfile
+    container_name: cognisafe-edge-capture
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 64M
+    networks: ["offshore_ot_airgapped"]
+
+  quantum-batch-qiskit:
+    <<: *edge-security
+    profiles: ["batch"]
+    build:
+      context: ../services/quantum-batch-qiskit
+      dockerfile: Dockerfile
+    container_name: cognisafe-edge-quantum-batch
+    restart: "no"
+    pids_limit: 128
+    tmpfs: ["/tmp:size=128m,noexec,nosuid,nodev"]
+    volumes: ["../tests/datasets:/app/tests/datasets:ro"]
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2G
+    networks: ["offshore_ot_airgapped"]
+
+networks:
+  offshore_ot_airgapped:
+    driver: bridge
+    internal: true

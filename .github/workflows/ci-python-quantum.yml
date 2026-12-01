@@ -1,0 +1,58 @@
+name: CI - Classical AI, Quantum Batch & Chaos Test
+
+on:
+  push:
+    branches: ["main", "develop"]
+    paths:
+      - "services/ai-inference-py/**"
+      - "services/quantum-batch-qiskit/**"
+      - "deploy/**"
+      - "tests/**"
+  pull_request:
+    paths:
+      - "services/ai-inference-py/**"
+      - "services/quantum-batch-qiskit/**"
+      - "deploy/**"
+      - "tests/**"
+
+jobs:
+  ai-and-quantum-tests:
+    name: Unit Tests (FastAPI & Qiskit Invariants)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar dependências Python (IA + Qiskit)
+        run: |
+          pip install --upgrade pip
+          pip install -r services/ai-inference-py/requirements.txt
+          pip install -r services/quantum-batch-qiskit/requirements.txt
+      - name: Gerar dataset sintético determinístico
+        run: python tests/datasets/generate_prototype_data.py
+      - name: Testar Inferência Clássica (Strategy / Factory)
+        env:
+          PYTHONPATH: services/ai-inference-py
+        run: python -m pytest services/ai-inference-py/tests -v
+      - name: Testar Invariantes Quânticas (QuantumFacade)
+        env:
+          PYTHONPATH: services/quantum-batch-qiskit
+        run: python -m pytest services/quantum-batch-qiskit/tests -v
+
+  docker-chaos-resilience:
+    name: Docker Hardening & Circuit Breaker Chaos Test
+    runs-on: ubuntu-latest
+    needs: ai-and-quantum-tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar sintaxe dos arquivos Compose
+        run: |
+          docker compose -f deploy/docker-compose.dev.yml config -q
+          docker compose -f deploy/docker-compose.edge.yml config -q
+      - name: Compilar imagens endurecidas
+        run: docker compose -f deploy/docker-compose.dev.yml build ai-inference-py telemetry-broker-go edge-capture-rust
+      - name: Executar Teste de Caos (SIGKILL na IA -> Fallback Go)
+        run: |
+          chmod +x tests/chaos/test_circuit_breaker_chaos.sh
+          ./tests/chaos/test_circuit_breaker_chaos.sh

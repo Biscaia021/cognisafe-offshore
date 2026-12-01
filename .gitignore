@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+services/edge-capture-rust/target/
+*.exe
+*.out
+*.log
+*.jsonl
+tests/datasets/rov_shift_generated.csv
+.DS_Store
+Thumbs.db
+*.bak

@@ -1,0 +1,19 @@
+{
+  "venvPath": ".",
+  "venv": ".venv",
+  "typeCheckingMode": "basic",
+  "executionEnvironments": [
+    {
+      "root": "services/quantum-batch-qiskit",
+      "extraPaths": ["services/quantum-batch-qiskit"]
+    },
+    {
+      "root": "services/ai-inference-py",
+      "extraPaths": ["services/ai-inference-py"]
+    },
+    {
+      "root": "tests/contract",
+      "extraPaths": ["services/ai-inference-py"]
+    }
+  ]
+}

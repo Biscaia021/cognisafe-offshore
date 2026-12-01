@@ -1,0 +1,38 @@
+name: CI - Contracts & Schema Validation
+
+on:
+  push:
+    branches: ["main", "develop"]
+    paths:
+      - "proto/**"
+      - "tests/contract/**"
+      - "services/ai-inference-py/**"
+  pull_request:
+    paths:
+      - "proto/**"
+      - "tests/contract/**"
+      - "services/ai-inference-py/**"
+
+jobs:
+  proto-lint:
+    name: Buf Lint (.proto)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: bufbuild/buf-setup-action@v1
+      - name: Validar estilo e contratos Protobuf
+        working-directory: proto
+        run: buf lint
+
+  contract-tests:
+    name: Contract Tests (Go <-> Python Schema)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar dependências da API de Inferência
+        run: pip install -r services/ai-inference-py/requirements.txt
+      - name: Executar testes de contrato
+        run: python -m pytest tests/contract -v
