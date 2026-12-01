@@ -23,3 +23,55 @@ A arquitetura divide-se em dois caminhos de execução isolados dentro de uma re
                             │         ai-inference-py          │               │   tests/datasets/ (Dados de Turno) │
                             │  (Python / FastAPI / Strategy)   │               └────────────────────────────────────┘
                             └──────────────────────────────────┘
+
+
+Como Executar Localmente
+Pré-requisitos
+Linux ou Windows com WSL2 (Ubuntu)
+
+Docker e Docker Compose v2
+
+Python 3.11+ (com ambiente virtual .venv na raiz) e Make
+
+Comandos Principais (Makefile)
+Instalar dependências Python e gerar dataset sintético:
+
+Bash
+python3 -m venv .venv
+make setup-py
+make generate-data
+Executar toda a suíte de testes (IA Clássica, Invariantes Quânticas e Contratos):
+
+Bash
+make test-all
+Compilar todas as imagens Docker endurecidas:
+
+Bash
+make build-dev
+Executar o Teste de Caos (Resiliência do Circuit Breaker):
+Sobe a API Python com healthcheck, valida a chamada nominal Go 
+→
+→ Python, injeta SIGKILL na API e comprova o acionamento do fallback seguro no Go:
+
+Bash
+make test-chaos
+Validar o perfil de produção offshore e rodar o lote quântico isolado:
+
+Bash
+make validate-edge
+make run-quantum-batch
+Pipelines de CI/CD (GitHub Actions)
+O repositório conta com três workflows automatizados disparados na branch main (e develop):
+
+ci-contracts.yml: Lint de contratos Protobuf (buf lint) e testes de contrato de schema entre Go e Python.
+
+ci-rust-go.yml: cargo fmt, cargo clippy, cargo test, build release em Rust; go vet, go test -race e build estático sem CGO em Go.
+
+ci-python-quantum.yml: Geração de dataset determinístico, testes unitários do FastAPI e do QuantumFacade, validação dos arquivos Compose e execução completa do teste de caos em Docker.
+
+
+Depois de salvar o arquivo `README.md`, suba-o para o repositório com:
+```bash
+git add README.md
+git commit -m "docs: add comprehensive project README"
+git push
