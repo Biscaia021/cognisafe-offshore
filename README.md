@@ -25,6 +25,34 @@ A arquitetura divide-se em dois caminhos de execução isolados dentro de uma re
                             └──────────────────────────────────┘
 
 
+
+cognisafe-offshore/
+├── .github/workflows/          # Pipelines de CI/CD (Contratos, Rust/Go, Python/Qiskit/Caos)
+├── deploy/
+│   ├── docker-compose.dev.yml  # Ambiente local endurecido (dev/testes)
+│   └── docker-compose.edge.yml # Perfil de produção offshore (OT air-gapped, log rotation, pids_limit)
+├── proto/
+│   ├── buf.yaml                # Configuração de lint de contratos Protobuf
+│   └── cognisafe/v1/           # Definição canônica dos contratos (.proto)
+├── services/
+│   ├── ai-inference-py/        # API FastAPI de inferência clássica + testes unitários
+│   ├── edge-capture-rust/      # Binário estático Rust de captura na borda
+│   ├── quantum-batch-qiskit/   # Núcleo quântico (QuantumFacade, ZZFeatureMap, Baselines)
+│   └── telemetry-broker-go/    # Broker Go com Circuit Breaker e testes de race condition
+├── tests/
+│   ├── chaos/                  # Teste de caos (SIGKILL na IA -> validação de fallback Go)
+│   ├── contract/               # Testes de compatibilidade de schema Go <-> Python
+│   └── datasets/               # Gerador determinístico de dados sintéticos de turno de ROV
+├── Makefile                    # Orquestração unificada de setup, testes, builds e caos
+├── pyrightconfig.json          # Isolamento de ambientes Python no monorepo (Pylance/Pyright)
+└── .gitignore                  # Exclusão de .venv, caches, binários compilados e artefatos locais
+
+
+
+
+
+
+
 Como Executar Localmente
 Pré-requisitos
 Linux ou Windows com WSL2 (Ubuntu)
